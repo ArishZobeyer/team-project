@@ -6,11 +6,11 @@ package use_case.categorize_activity;
  * Interface for categorizing an activity name into a high-level category
  * (e.g. "note-taking" → Study, "Fortnite" → Gaming).
  *
- * The use case layer depends only on this interface.  The data access layer
- * provides the concrete implementations:
- *  - ClaudeActivityCategorizer  : calls an external AI API
- *  - KeywordActivityCategorizer : offline keyword-based fallback
- *
+ * The use case layer depends only on this interface. The data access layer
+ * provides the concrete implementation:
+ *  - GeminiActivityCategorizer : calls the Gemini API
+ * 
+ * 
  * Main function:
  *  - categorize(activityName) : return the best-matching category string
  */

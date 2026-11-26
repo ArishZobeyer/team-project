@@ -25,8 +25,10 @@ import java.util.Locale;
  *  - OTHER                   : "none of the categories fit"
  *  - equals() / hashCode()   : compare categories by name, ignoring case
  *
- * This class only depends on the standard library, so it has no knowledge
- * of the GUI, database, API, or any outer layer.
+ * The use case layer depends only on this interface. The data access layer
+ * provides the concrete implementation:
+ *  - GeminiActivityCategorizer : calls the Gemini API
+
  */
 public class ActivityCategory {
     // Predefined categories.
@@ -66,8 +68,7 @@ public class ActivityCategory {
         this.name = name.trim();
     }
 
-        // ---------- predefined list ----------
-
+    // ---------- predefined list ----------
     /** Returns the predefined categories (read-only), including OTHER. */
     public static List<ActivityCategory> defaults() {
         return DEFAULTS;
@@ -92,16 +93,12 @@ public class ActivityCategory {
         return OTHER;
     }
 
-    // ---------- getters ----------
-
     /** Returns the category's name. */
     public String getName() {
         return name;
     }
 
-    // ---------- equality (by name, ignoring case) ----------
-
-    /** Two categories are equal if their names match, ignoring case. */
+    /** Two categories are equal if their names match, ignoring upper or lower case. */
     @Override
     public boolean equals(Object o) {
         if (this == o) {
