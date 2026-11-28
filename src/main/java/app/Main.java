@@ -1,7 +1,8 @@
 package app;
 
-import data_access.FileActivityDataAccessObject;
-import data_access.FileUserDataAccessObject;
+import data_access.SqliteActivityDataAccessObject;
+import data_access.SqliteDatabase;
+import data_access.SqliteUserDataAccessObject;
 import data_access.UserDataAccessObject;
 import entity.UserFactory;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
@@ -10,14 +11,18 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 /**
- * Entry point. Swap storage by changing the lines below
- * (e.g. new InMemoryUserDataAccessObject() for a throwaway session).
+ * Entry point. Storage is chosen here and nowhere else:
+ *  - SQLite (default): new SqliteUserDataAccessObject(db, ...) / new SqliteActivityDataAccessObject(db)
+ *  - JSON files:       new FileUserDataAccessObject("users.json", ...) / new FileActivityDataAccessObject("activities.json")
+ *  - In memory:        new InMemoryUserDataAccessObject() / new InMemoryActivityDataAccessObject()
+ * Swapping these needs no changes anywhere else (Dependency Inversion).
  */
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            UserDataAccessObject userDataAccess = new FileUserDataAccessObject("users.json", new UserFactory());
-            ActivityDataAccessInterface activityDataAccess = new FileActivityDataAccessObject("activities.json");
+            SqliteDatabase database = new SqliteDatabase("timetracker.db");
+            UserDataAccessObject userDataAccess = new SqliteUserDataAccessObject(database, new UserFactory());
+            ActivityDataAccessInterface activityDataAccess = new SqliteActivityDataAccessObject(database);
 
             JFrame application = new AppBuilder(userDataAccess, activityDataAccess)
                     .addLoginView()
