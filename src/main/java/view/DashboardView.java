@@ -1,9 +1,11 @@
 package view;
 
 import entity.Activity;
+import entity.ActivityCategory;
 import entity.TimeEntry;
 import interface_adapter.DashboardState;
 import interface_adapter.DashboardViewModel;
+import interface_adapter.categorize_activity.CategorizeActivityController;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
 
 import javax.swing.BorderFactory;
@@ -18,6 +20,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -41,8 +44,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Prototype dashboard: chart + entry list in the centre, punch in/out and
- * time-limit controls in the right-hand menu.
+ * Prototype dashboard: chart + entry list in the centre, punch in/out,
+ * time-limit controls, and activity categories in the right-hand menu.
  * Talks to storage only through ActivityDataAccessInterface.
  * TODO: move the logic below into controllers/interactors as use cases get built.
  */
@@ -54,10 +57,13 @@ public class DashboardView extends JPanel {
     private final String username;
     private final Runnable onLogout;
     private final Runnable onDeleteAccount;
+    private CategorizeActivityController categorizeController;
 
     private final ChartPanel chart = new ChartPanel();
     private final JComboBox<String> periodBox = new JComboBox<>(new String[]{"Daily", "Weekly", "Monthly"});
     private final JComboBox<String> chartBox = new JComboBox<>(new String[]{"Pie chart", "Bar chart"});
+    private final JComboBox<String> groupBox = new JComboBox<>(new String[]{"By activity", "By category"});
+
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{"Activity", "Start", "End", "Duration"}, 0) {
         @Override
@@ -69,12 +75,19 @@ public class DashboardView extends JPanel {
     private final List<Activity> rowActivity = new ArrayList<>();
     private final List<TimeEntry> rowEntry = new ArrayList<>();
 
+    private final DefaultTableModel categoryTableModel = new DefaultTableModel(
+            new String[]{"Activity", "Category"}, 0) {
+        @Override
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
+    };
+
     private final JComboBox<String> activityBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel("Not punched in");
     private final JTextField limitField = new JTextField("60", 4);
     private final Set<String> alreadyWarned = new HashSet<>();
     private final Timer timer = new Timer(1000, e -> tick());
-
 
     public DashboardView(DashboardViewModel viewModel, ActivityDataAccessInterface dao, String username,
                          Runnable onLogout, Runnable onDeleteAccount) {
@@ -93,15 +106,26 @@ public class DashboardView extends JPanel {
 
         periodBox.addActionListener(e -> refresh());
         chartBox.addActionListener(e -> refresh());
+        groupBox.addActionListener(e -> refresh());
 
         // Updates the running clock and checks the time limit once a second.
-        timer.start();        
+        timer.start();
         refresh();
     }
+
+    public void setCategorizeController(CategorizeActivityController controller) {
+        this.categorizeController = controller;
+        // Categorize any existing uncategorized activities in the background once wired.
+        if (categorizeController != null) {
+            triggerCategorization();
+        }
+    }
+
     /** Stops the clock; called when the user logs out so it doesn't keep running. */
     public void stop() {
         timer.stop();
     }
+
     // ---------- layout ----------
 
     private JPanel buildCenter() {
@@ -109,6 +133,7 @@ public class DashboardView extends JPanel {
         top.add(new JLabel("Dashboard - " + username + "   View:"));
         top.add(periodBox);
         top.add(chartBox);
+        top.add(groupBox);
 
         JPanel entriesButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton edit = new JButton("Edit selected entry");
@@ -135,7 +160,7 @@ public class DashboardView extends JPanel {
         JPanel menu = new JPanel();
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0));
-        menu.setPreferredSize(new Dimension(220, 0));
+        menu.setPreferredSize(new Dimension(230, 0));
 
         activityBox.setEditable(true);
         JButton in = new JButton("Punch In");
@@ -149,6 +174,11 @@ public class DashboardView extends JPanel {
         limitRow.add(limitField);
         limitRow.add(new JLabel("min"));
         limitRow.add(setLimit);
+
+        JTable sidebarCategories = new JTable(categoryTableModel);
+        JScrollPane catScroll = new JScrollPane(sidebarCategories);
+        catScroll.setPreferredSize(new Dimension(210, 120));
+        catScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
 
         JButton logout = new JButton("Log out");
         JButton delAcct = new JButton("Delete account");
@@ -164,13 +194,17 @@ public class DashboardView extends JPanel {
         menu.add(punch);
         menu.add(Box.createVerticalStrut(8));
         menu.add(statusLabel);
-        menu.add(Box.createVerticalStrut(20));
+        menu.add(Box.createVerticalStrut(15));
         menu.add(label("Time limit for selected activity"));
         menu.add(limitRow);
+        menu.add(Box.createVerticalStrut(15));
+        menu.add(label("Activities & categories"));
+        menu.add(catScroll);
         menu.add(Box.createVerticalGlue());
         menu.add(logout);
         menu.add(Box.createVerticalStrut(5));
         menu.add(delAcct);
+
         for (Component c : menu.getComponents()) {
             if (c instanceof JComponent) {
                 ((JComponent) c).setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -203,6 +237,18 @@ public class DashboardView extends JPanel {
         activity.addTimeEntry(new TimeEntry(LocalDateTime.now()));
         dao.save(username, activity);
         refresh();
+
+        // Ask Gemini to categorize new/uncategorized activities without blocking the UI thread.
+        if (categorizeController != null && activity.getCategory() == ActivityCategory.UNCATEGORIZED) {
+            triggerCategorization();
+        }
+    }
+
+    private void triggerCategorization() {
+        new Thread(() -> {
+            categorizeController.execute(username);
+            SwingUtilities.invokeLater(this::refresh);
+        }).start();
     }
 
     private void punchOut() {
@@ -333,27 +379,32 @@ public class DashboardView extends JPanel {
         }
         pairs.sort(Comparator.comparing((Object[] p) -> ((TimeEntry) p[1]).getStart()).reversed());
 
+        boolean groupByCategory = groupBox.getSelectedIndex() == 1;
         Map<String, Long> unsorted = new LinkedHashMap<>();
         List<String[]> rows = new ArrayList<>();
         for (Object[] p : pairs) {
             Activity act = (Activity) p[0];
             TimeEntry en = (TimeEntry) p[1];
-            unsorted.merge(act.getName(), en.getDuration().getSeconds(), Long::sum);
+            String chartKey = groupByCategory ? act.getCategory().getName() : act.getName();
+            unsorted.merge(chartKey, en.getDuration().getSeconds(), Long::sum);
             rowActivity.add(act);
             rowEntry.add(en);
             rows.add(new String[]{act.getName(), en.getStart().format(FMT),
                     en.isRunning() ? "(running)" : en.getEnd().format(FMT),
                     ChartPanel.format(en.getDuration().getSeconds())});
         }
-        // most-used activities first
+
+        // most-used activities or categories first
         Map<String, Long> totals = new LinkedHashMap<>();
         unsorted.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                 .forEach(e -> totals.put(e.getKey(), e.getValue()));
 
         List<String> names = new ArrayList<>();
+        Map<String, String> categoriesByName = new LinkedHashMap<>();
         for (Activity act : activities) {
             names.add(act.getName());
+            categoriesByName.put(act.getName(), act.getCategory().getName());
         }
 
         Optional<Activity> running = findRunning();
@@ -370,6 +421,7 @@ public class DashboardView extends JPanel {
         state.setChartTotals(totals);
         state.setEntryRows(rows);
         state.setActivityNames(names);
+        state.setActivityCategories(categoriesByName);
         state.setRunningText(runningText);
         viewModel.setState(state);
         viewModel.firePropertyChanged();
@@ -387,6 +439,11 @@ public class DashboardView extends JPanel {
         }
         if (selected >= 0 && selected < tableModel.getRowCount()) {
             table.setRowSelectionInterval(selected, selected);
+        }
+
+        categoryTableModel.setRowCount(0);
+        for (Map.Entry<String, String> entry : s.getActivityCategories().entrySet()) {
+            categoryTableModel.addRow(new Object[]{entry.getKey(), entry.getValue()});
         }
 
         // keep the activity dropdown in sync without losing what the user typed
