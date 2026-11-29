@@ -22,10 +22,12 @@ import java.util.stream.Collectors;
  */
 public class GeminiActivityCategorizer implements ActivityCategorizer {
 
-    private static final String MODEL = "gemini-2.5-flash";
+    private static final String MODEL = "gemini-3.8-flash";
     private static final String API_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
     private static final String ENV_KEY_NAME = "GEMINI_API_KEY";
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
 
     private final HttpClient httpClient;
     private final String apiKey;
@@ -39,7 +41,7 @@ public class GeminiActivityCategorizer implements ActivityCategorizer {
     public GeminiActivityCategorizer(String apiKey) {
         this.apiKey = apiKey;
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(CONNECT_TIMEOUT)
                 .build();
     }
 
@@ -71,7 +73,7 @@ public class GeminiActivityCategorizer implements ActivityCategorizer {
                     .uri(URI.create(API_URL))
                     .header("Content-Type", "application/json")
                     .header("x-goog-api-key", apiKey)
-                    .timeout(Duration.ofSeconds(15))
+                    .timeout(REQUEST_TIMEOUT)
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()))
                     .build();
 

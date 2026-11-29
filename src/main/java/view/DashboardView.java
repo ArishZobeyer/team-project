@@ -82,6 +82,7 @@ public class DashboardView extends JPanel {
             return false;
         }
     };
+    private final JButton recategorizeButton = new JButton("Re-categorize");
 
     private final JComboBox<String> activityBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel("Not punched in");
@@ -160,7 +161,7 @@ public class DashboardView extends JPanel {
         JPanel menu = new JPanel();
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0));
-        menu.setPreferredSize(new Dimension(230, 0));
+        menu.setPreferredSize(new Dimension(240, 0));
 
         activityBox.setEditable(true);
         JButton in = new JButton("Punch In");
@@ -175,9 +176,19 @@ public class DashboardView extends JPanel {
         limitRow.add(new JLabel("min"));
         limitRow.add(setLimit);
 
+        recategorizeButton.addActionListener(e -> {
+            if (categorizeController != null) {
+                triggerCategorization();
+            }
+        });
+        JPanel categoryHeader = new JPanel(new BorderLayout(4, 0));
+        categoryHeader.add(label("Categories"), BorderLayout.WEST);
+        categoryHeader.add(recategorizeButton, BorderLayout.EAST);
+        categoryHeader.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+
         JTable sidebarCategories = new JTable(categoryTableModel);
         JScrollPane catScroll = new JScrollPane(sidebarCategories);
-        catScroll.setPreferredSize(new Dimension(210, 120));
+        catScroll.setPreferredSize(new Dimension(220, 120));
         catScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
 
         JButton logout = new JButton("Log out");
@@ -198,7 +209,8 @@ public class DashboardView extends JPanel {
         menu.add(label("Time limit for selected activity"));
         menu.add(limitRow);
         menu.add(Box.createVerticalStrut(15));
-        menu.add(label("Activities & categories"));
+        menu.add(categoryHeader);
+        menu.add(Box.createVerticalStrut(4));
         menu.add(catScroll);
         menu.add(Box.createVerticalGlue());
         menu.add(logout);
@@ -245,9 +257,18 @@ public class DashboardView extends JPanel {
     }
 
     private void triggerCategorization() {
+        recategorizeButton.setEnabled(false);
+        recategorizeButton.setText("Categorizing...");
         new Thread(() -> {
-            categorizeController.execute(username);
-            SwingUtilities.invokeLater(this::refresh);
+            try {
+                categorizeController.execute(username);
+            } finally {
+                SwingUtilities.invokeLater(() -> {
+                    recategorizeButton.setText("Re-categorize");
+                    recategorizeButton.setEnabled(true);
+                    refresh();
+                });
+            }
         }).start();
     }
 
