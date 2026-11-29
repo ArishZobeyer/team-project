@@ -1,7 +1,6 @@
 package data_access;
 
 import entity.Activity;
-import use_case.dao_interfaces.ActivityDataAccessInterface;
 import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
 
 import java.util.ArrayList;
@@ -12,15 +11,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-
 /*
  * InMemoryActivityDataAccessObject
  * --------------------------------
  * Keeps each user's activities in memory (lost when the app closes).
- * A temporary stand-in until a file or database version exists.
+ * Used in tests; the app itself uses FileActivityDataAccessObject.
  */
 public class InMemoryActivityDataAccessObject
-        implements ActivityDataAccessInterface, CategorizeActivityDataAccessInterface { 
+        implements ActivityDataAccessObject, CategorizeActivityDataAccessInterface {
     // username -> (activity id -> activity), in insertion order.
     private final Map<String, Map<String, Activity>> byUser = new HashMap<>();
 

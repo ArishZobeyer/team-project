@@ -37,4 +37,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### App data (each person's local test data) ###
 users.json
+activities.json
+activities.json.tmp
