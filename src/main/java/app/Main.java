@@ -2,8 +2,10 @@ package app;
 
 import data_access.FileActivityDataAccessObject;
 import data_access.FileUserDataAccessObject;
+import data_access.GeminiActivityCategorizer;
 import data_access.UserDataAccessObject;
 import entity.UserFactory;
+import use_case.categorize_activity.ActivityCategorizer;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
 
 import javax.swing.JFrame;
@@ -18,14 +20,16 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             UserDataAccessObject userDataAccess = new FileUserDataAccessObject("users.json", new UserFactory());
             ActivityDataAccessInterface activityDataAccess = new FileActivityDataAccessObject("activities.json");
+            ActivityCategorizer activityCategorizer = new GeminiActivityCategorizer();
 
-            JFrame application = new AppBuilder(userDataAccess, activityDataAccess)
+            JFrame application = new AppBuilder(userDataAccess, activityDataAccess, activityCategorizer)
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addLogoutUseCase()
+                    .addCategorizeActivityUseCase()
                     .build();
 
             application.pack();

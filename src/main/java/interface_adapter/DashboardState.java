@@ -48,4 +48,13 @@ public class DashboardState {
 
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+
+    // activity name -> category name (e.g. "Gaming" -> "Entertainment")
+    private Map<String, String> activityCategories = new LinkedHashMap<>();
+
+    public Map<String, String> getActivityCategories() { return activityCategories; }
+    public void setActivityCategories(Map<String, String> activityCategories) {
+        this.activityCategories = activityCategories;
+    }
+    
 }
