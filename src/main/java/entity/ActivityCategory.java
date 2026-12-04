@@ -24,11 +24,6 @@ import java.util.Locale;
  *  - UNCATEGORIZED           : "not categorized yet" (not offered to the categorizer)
  *  - OTHER                   : "none of the categories fit"
  *  - equals() / hashCode()   : compare categories by name, ignoring case
- *
- * The use case layer depends only on this interface. The data access layer
- * provides the concrete implementation:
- *  - GeminiActivityCategorizer : calls the Gemini API
-
  */
 public class ActivityCategory {
     // Predefined categories.

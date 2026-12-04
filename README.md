@@ -19,7 +19,7 @@ The purpose of the app is to help people see accurately how they use their time.
 ---
 
 ## User Stories
-1. As a student, I want to see how much time I spend on gaming so that I can reallocate that time to studying.
+1. As a user, I want to see how I spent my time grouped into categories without checking one at a time
 2. As a user, I want to view, edit and delete previously added time entries so that I can correct mistakes.
 3. As a user, I want to see which activities I spend the most time on in a week or month.
 4. As a user, I want to be able to delete my account and its data.
@@ -82,7 +82,7 @@ The purpose of the app is to help people see accurately how they use their time.
 - **Alternative flow:** There are no entries in the period → an empty-state message.
 
 ### Use Case: Set / Check Time Limit
-**Lead:** TBD
+**Lead:** Ethan Seet
 - **Main flow:** The user sets a time limit on an activity. When the tracked time for that activity exceeds the limit, the system shows a reminder notification.
 - **Alternative flow:** The limit is ≤ 0 → error.
 
