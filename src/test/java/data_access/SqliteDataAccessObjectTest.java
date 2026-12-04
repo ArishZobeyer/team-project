@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.Activity;
+import entity.ActivityCategory;
 import entity.TimeEntry;
 import entity.User;
 import entity.UserFactory;
@@ -9,6 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
@@ -166,6 +170,54 @@ class SqliteDataAccessObjectTest {
         activities.save("arish", gaming);
         assertEquals(gaming, activities.retrieve("arish", gaming.getId()).orElseThrow());
         assertEquals(1, activities.retrieveAll("arish").size());
+    }
+
+    // ---------- categories ----------
+
+    @Test
+    void categorySurvivesRestartAndUpdates() {
+        Activity gaming = new Activity("Gaming");
+        gaming.setCategory(ActivityCategory.ENTERTAINMENT);
+        activities.save("arish", gaming);
+        assertEquals(ActivityCategory.ENTERTAINMENT,
+                reopenActivities().getActivity("arish", gaming.getId()).orElseThrow().getCategory());
+
+        gaming.setCategory(ActivityCategory.STUDYING);   // recategorize
+        activities.save("arish", gaming);
+        assertEquals(ActivityCategory.STUDYING,
+                reopenActivities().getActivity("arish", gaming.getId()).orElseThrow().getCategory());
+    }
+
+    @Test
+    void uncategorizedStaysUncategorized() {
+        Activity study = new Activity("Study");   // starts UNCATEGORIZED
+        activities.save("arish", study);
+        assertEquals(ActivityCategory.UNCATEGORIZED,
+                reopenActivities().getActivity("arish", study.getId()).orElseThrow().getCategory());
+    }
+
+    @Test
+    void oldDatabaseWithoutCategoryColumnIsUpgraded() throws Exception {
+        String oldPath = dir.resolve("old.db").toString();
+        // Build a database the way the previous version of the app did (no category column).
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + oldPath);
+             Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE users (username TEXT PRIMARY KEY, password TEXT NOT NULL)");
+            s.execute("CREATE TABLE activities (id TEXT PRIMARY KEY, username TEXT NOT NULL, "
+                    + "name TEXT NOT NULL, time_budget_seconds INTEGER)");
+            s.execute("INSERT INTO users VALUES ('arish', 'pw')");
+            s.execute("INSERT INTO activities VALUES ('a1', 'arish', 'Gaming', NULL)");
+        }
+
+        SqliteDatabase upgraded = new SqliteDatabase(oldPath);
+        SqliteActivityDataAccessObject dao = new SqliteActivityDataAccessObject(upgraded);
+        Activity gaming = dao.getActivity("arish", "a1").orElseThrow();
+        assertEquals(ActivityCategory.UNCATEGORIZED, gaming.getCategory());
+
+        gaming.setCategory(ActivityCategory.ENTERTAINMENT);
+        dao.save("arish", gaming);
+        assertEquals(ActivityCategory.ENTERTAINMENT, dao.getActivity("arish", "a1").orElseThrow().getCategory());
+        new SqliteDatabase(oldPath);   // opening again doesn't try to add the column twice
     }
 
     @Test

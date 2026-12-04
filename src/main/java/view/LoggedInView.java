@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.DashboardViewModel;
+import interface_adapter.categorize_activity.CategorizeActivityController;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logout.LogoutController;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
@@ -21,8 +22,10 @@ import java.beans.PropertyChangeListener;
  */
 public class LoggedInView extends JPanel implements PropertyChangeListener {
     private final LoggedInViewModel loggedInViewModel;
+    private final DashboardViewModel dashboardViewModel;
     private final ActivityDataAccessInterface activityDataAccess;
     private LogoutController logoutController;
+    private CategorizeActivityController categorizeController;
 
     // The current dashboard; null when nobody is logged in.
     private DashboardView dashboard;
@@ -31,8 +34,10 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
     private String currentUsername = "";
 
     public LoggedInView(LoggedInViewModel loggedInViewModel,
+                        DashboardViewModel dashboardViewModel,
                         ActivityDataAccessInterface activityDataAccess) {
         this.loggedInViewModel = loggedInViewModel;
+        this.dashboardViewModel = dashboardViewModel;
         this.activityDataAccess = activityDataAccess;
         loggedInViewModel.addPropertyChangeListener(this);
         setLayout(new BorderLayout());
@@ -44,6 +49,13 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
 
     public void setLogoutController(LogoutController logoutController) {
         this.logoutController = logoutController;
+    }
+
+    public void setCategorizeController(CategorizeActivityController controller) {
+        this.categorizeController = controller;
+        if (dashboard != null) {
+            dashboard.setCategorizeController(controller);
+        }
     }
 
     /** Runs when login/logout updates the logged-in state. */
@@ -69,13 +81,14 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
     /** Builds a fresh dashboard for this user and puts it on screen. */
     private void showDashboard(String username) {
         dashboard = new DashboardView(
-                new DashboardViewModel(),
+                dashboardViewModel,
                 activityDataAccess,
                 username,
                 () -> logoutController.execute(),
                 // TODO: replace with a real Delete Account use case.
                 // For now this only logs out; the user's record is NOT deleted.
                 () -> logoutController.execute());
+        dashboard.setCategorizeController(categorizeController);
         add(dashboard, BorderLayout.CENTER);
         revalidate();
         repaint();

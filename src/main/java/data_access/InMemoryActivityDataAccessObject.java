@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.Activity;
+import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +17,8 @@ import java.util.Optional;
  * Keeps each user's activities in memory (lost when the app closes).
  * Used in tests; the app itself uses FileActivityDataAccessObject.
  */
-public class InMemoryActivityDataAccessObject implements ActivityDataAccessObject {
+public class InMemoryActivityDataAccessObject
+        implements ActivityDataAccessObject, CategorizeActivityDataAccessInterface {
     // username -> (activity id -> activity), in insertion order.
     private final Map<String, Map<String, Activity>> byUser = new HashMap<>();
 

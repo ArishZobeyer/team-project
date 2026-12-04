@@ -2,7 +2,9 @@ package data_access;
 
 import data_access.SqliteDatabase.DataAccessException;
 import entity.Activity;
+import entity.ActivityCategory;
 import entity.TimeEntry;
+import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -28,7 +30,8 @@ import java.util.Optional;
  * save() writes the whole activity in one transaction: it upserts the activity
  * row, then replaces its time entries. Either everything is saved or nothing is.
  */
-public class SqliteActivityDataAccessObject implements ActivityDataAccessObject {
+public class SqliteActivityDataAccessObject
+        implements ActivityDataAccessObject, CategorizeActivityDataAccessInterface {
     private final SqliteDatabase database;
 
     public SqliteActivityDataAccessObject(SqliteDatabase database) {
@@ -37,7 +40,7 @@ public class SqliteActivityDataAccessObject implements ActivityDataAccessObject 
 
     @Override
     public Optional<Activity> getActivity(String username, String activityId) {
-        String sql = "SELECT id, name, time_budget_seconds FROM activities WHERE username = ? AND id = ?";
+        String sql = "SELECT id, name, time_budget_seconds, category FROM activities WHERE username = ? AND id = ?";
         try (Connection c = database.connect(); PreparedStatement s = c.prepareStatement(sql)) {
             s.setString(1, username);
             s.setString(2, activityId);
@@ -51,7 +54,7 @@ public class SqliteActivityDataAccessObject implements ActivityDataAccessObject 
 
     @Override
     public List<Activity> getActivities(String username) {
-        String sql = "SELECT id, name, time_budget_seconds FROM activities WHERE username = ? ORDER BY rowid";
+        String sql = "SELECT id, name, time_budget_seconds, category FROM activities WHERE username = ? ORDER BY rowid";
         List<Activity> activities = new ArrayList<>();
         try (Connection c = database.connect(); PreparedStatement s = c.prepareStatement(sql)) {
             s.setString(1, username);
@@ -86,9 +89,10 @@ public class SqliteActivityDataAccessObject implements ActivityDataAccessObject 
     @Override
     public void save(String username, Activity activity) {
         String upsertActivity = """
-                INSERT INTO activities (id, username, name, time_budget_seconds) VALUES (?, ?, ?, ?)
+                INSERT INTO activities (id, username, name, time_budget_seconds, category) VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET name = excluded.name,
-                                              time_budget_seconds = excluded.time_budget_seconds""";
+                                              time_budget_seconds = excluded.time_budget_seconds,
+                                              category = excluded.category""";
         String deleteEntries = "DELETE FROM time_entries WHERE activity_id = ?";
         String insertEntry = "INSERT INTO time_entries (id, activity_id, start_time, end_time) VALUES (?, ?, ?, ?)";
 
@@ -106,6 +110,14 @@ public class SqliteActivityDataAccessObject implements ActivityDataAccessObject 
                     a.setLong(4, budget.get().getSeconds());
                 } else {
                     a.setNull(4, Types.INTEGER);
+                }
+                // Store "no category" as NULL. Writing the word "Uncategorized" would come back
+                // as OTHER, because ActivityCategory.fromLabel only recognises the default labels.
+                ActivityCategory category = activity.getCategory();
+                if (ActivityCategory.UNCATEGORIZED.equals(category)) {
+                    a.setNull(5, Types.VARCHAR);
+                } else {
+                    a.setString(5, category.getName());
                 }
                 a.executeUpdate();
 
@@ -147,7 +159,10 @@ public class SqliteActivityDataAccessObject implements ActivityDataAccessObject 
     private static Activity readActivity(Connection c, ResultSet row) throws SQLException {
         long seconds = row.getLong("time_budget_seconds");
         Duration budget = row.wasNull() ? null : Duration.ofSeconds(seconds);
-        Activity activity = new Activity(row.getString("id"), row.getString("name"), budget);
+        // fromLabel turns a missing/unknown label (e.g. rows saved before categories existed)
+        // into UNCATEGORIZED, the same way FileActivityDataAccessObject does.
+        ActivityCategory category = ActivityCategory.fromLabel(row.getString("category"));
+        Activity activity = new Activity(row.getString("id"), row.getString("name"), budget, category);
 
         String sql = "SELECT id, start_time, end_time FROM time_entries WHERE activity_id = ? ORDER BY rowid";
         try (PreparedStatement s = c.prepareStatement(sql)) {

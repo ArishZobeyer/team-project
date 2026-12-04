@@ -2,7 +2,10 @@ package app;
 
 import data_access.UserDataAccessObject;
 import entity.UserFactory;
+import interface_adapter.DashboardViewModel;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.categorize_activity.CategorizeActivityController;
+import interface_adapter.categorize_activity.CategorizeActivityPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -12,6 +15,10 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import use_case.categorize_activity.ActivityCategorizer;
+import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
+import use_case.categorize_activity.CategorizeActivityInteractor;
+import use_case.dao_interfaces.ActivityDataAccessInterface;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
 import use_case.signup.SignupInteractor;
@@ -25,8 +32,6 @@ import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
 
-import use_case.dao_interfaces.ActivityDataAccessInterface;
-
 /**
  * Wires the app together (Builder pattern).
  * To add your feature: write addXView() and addXUseCase() methods, then call them in Main.
@@ -39,18 +44,22 @@ public class AppBuilder {
     private final UserDataAccessObject userDataAccessObject;
     private final ActivityDataAccessInterface activityDataAccess;
     private final UserFactory userFactory = new UserFactory();
+    private final ActivityCategorizer activityCategorizer;
 
     private SignupViewModel signupViewModel;
     private LoginViewModel loginViewModel;
     private LoggedInViewModel loggedInViewModel;
+    private DashboardViewModel dashboardViewModel;
     private SignupView signupView;
     private LoginView loginView;
     private LoggedInView loggedInView;
 
     public AppBuilder(UserDataAccessObject userDataAccessObject,
-                    ActivityDataAccessInterface activityDataAccess) {
+                      ActivityDataAccessInterface activityDataAccess,
+                      ActivityCategorizer activityCategorizer) {
         this.userDataAccessObject = userDataAccessObject;
         this.activityDataAccess = activityDataAccess;
+        this.activityCategorizer = activityCategorizer;
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
     }
@@ -71,7 +80,8 @@ public class AppBuilder {
 
     public AppBuilder addLoggedInView() {
         loggedInViewModel = new LoggedInViewModel();
-        loggedInView = new LoggedInView(loggedInViewModel, activityDataAccess);
+        dashboardViewModel = new DashboardViewModel();
+        loggedInView = new LoggedInView(loggedInViewModel, dashboardViewModel, activityDataAccess);
         cardPanel.add(loggedInView, loggedInView.getViewName());
         return this;
     }
@@ -95,6 +105,16 @@ public class AppBuilder {
         LogoutPresenter presenter = new LogoutPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LogoutInteractor interactor = new LogoutInteractor(userDataAccessObject, presenter);
         loggedInView.setLogoutController(new LogoutController(interactor));
+        return this;
+    }
+
+    public AppBuilder addCategorizeActivityUseCase() {
+        CategorizeActivityPresenter presenter = new CategorizeActivityPresenter(dashboardViewModel);
+        CategorizeActivityInteractor interactor = new CategorizeActivityInteractor(
+                (CategorizeActivityDataAccessInterface) activityDataAccess,
+                activityCategorizer,
+                presenter);
+        loggedInView.setCategorizeController(new CategorizeActivityController(interactor));
         return this;
     }
 

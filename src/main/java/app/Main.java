@@ -1,10 +1,13 @@
 package app;
 
+import data_access.FallbackActivityCategorizer;
+import data_access.GeminiActivityCategorizer;
 import data_access.SqliteActivityDataAccessObject;
 import data_access.SqliteDatabase;
 import data_access.SqliteUserDataAccessObject;
 import data_access.UserDataAccessObject;
 import entity.UserFactory;
+import use_case.categorize_activity.ActivityCategorizer;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
 
 import javax.swing.JFrame;
@@ -23,14 +26,19 @@ public class Main {
             SqliteDatabase database = new SqliteDatabase("timetracker.db");
             UserDataAccessObject userDataAccess = new SqliteUserDataAccessObject(database, new UserFactory());
             ActivityDataAccessInterface activityDataAccess = new SqliteActivityDataAccessObject(database);
+            ActivityCategorizer activityCategorizer = new FallbackActivityCategorizer(
+                    new GeminiActivityCategorizer(GeminiActivityCategorizer.DEFAULT_MODEL),
+                    new GeminiActivityCategorizer(GeminiActivityCategorizer.LITE_MODEL)
+            );
 
-            JFrame application = new AppBuilder(userDataAccess, activityDataAccess)
+            JFrame application = new AppBuilder(userDataAccess, activityDataAccess, activityCategorizer)
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addLogoutUseCase()
+                    .addCategorizeActivityUseCase()
                     .build();
 
             application.pack();

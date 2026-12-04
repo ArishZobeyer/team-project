@@ -2,6 +2,7 @@ package data_access;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -15,7 +16,7 @@ import java.sql.Statement;
  *
  * Tables:
  *   users        (username PK, password)
- *   activities   (id PK, username -> users, name, time_budget_seconds)
+ *   activities   (id PK, username -> users, name, time_budget_seconds, category)
  *   time_entries (id PK, activity_id -> activities, start_time, end_time)
  *
  * ON DELETE CASCADE means deleting a user also deletes their activities, and
@@ -52,8 +53,10 @@ public class SqliteDatabase {
                         id                  TEXT PRIMARY KEY,
                         username            TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
                         name                TEXT NOT NULL,
-                        time_budget_seconds INTEGER
+                        time_budget_seconds INTEGER,
+                        category            TEXT
                     )""");
+            addColumnIfMissing(connection, "activities", "category", "TEXT");
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS time_entries (
                         id          TEXT PRIMARY KEY,
@@ -63,6 +66,26 @@ public class SqliteDatabase {
                     )""");
         } catch (SQLException e) {
             throw new DataAccessException("Could not set up database at " + url, e);
+        }
+    }
+
+    /*
+     * Upgrades a database made by an older version of the app. CREATE TABLE IF NOT EXISTS
+     * skips tables that already exist, so a column added later (like category) has to be
+     * added here, or older timetracker.db files would crash on startup.
+     */
+    private static void addColumnIfMissing(Connection connection, String table, String column, String type)
+            throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet columns = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (columns.next()) {
+                if (columns.getString("name").equalsIgnoreCase(column)) {
+                    return;
+                }
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
         }
     }
 
