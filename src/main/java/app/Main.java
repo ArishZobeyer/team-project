@@ -1,5 +1,6 @@
 package app;
 
+import data_access.FallbackActivityCategorizer;
 import data_access.FileActivityDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.GeminiActivityCategorizer;
@@ -20,7 +21,10 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             UserDataAccessObject userDataAccess = new FileUserDataAccessObject("users.json", new UserFactory());
             ActivityDataAccessInterface activityDataAccess = new FileActivityDataAccessObject("activities.json");
-            ActivityCategorizer activityCategorizer = new GeminiActivityCategorizer();
+            ActivityCategorizer activityCategorizer = new FallbackActivityCategorizer(
+                    new GeminiActivityCategorizer(GeminiActivityCategorizer.DEFAULT_MODEL),
+                    new GeminiActivityCategorizer(GeminiActivityCategorizer.LITE_MODEL)
+            );
 
             JFrame application = new AppBuilder(userDataAccess, activityDataAccess, activityCategorizer)
                     .addLoginView()

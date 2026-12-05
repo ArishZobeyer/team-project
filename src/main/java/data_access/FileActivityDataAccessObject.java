@@ -1,9 +1,11 @@
 package data_access;
 
 import entity.Activity;
+import entity.ActivityCategory;
 import entity.TimeEntry;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -36,14 +38,16 @@ import java.util.Optional;
  *   "users": {
  *     "arish": [
  *       {
- *         "id": "...", "name": "Gaming", "timeBudgetSeconds": 3600,   (null = no limit)
+ *         "id": "...", "name": "Gaming", "category": "Entertainment",
+ *         "timeBudgetSeconds": 3600,   (null = no limit)
  *         "entries": [ {"id": "...", "start": "2026-11-24T13:00", "end": "2026-11-24T14:00"} ]
  *       }                                                              (end null = still running)
  *     ]
  *   }
  * }
  */
-public class FileActivityDataAccessObject implements ActivityDataAccessObject {
+public class FileActivityDataAccessObject
+        implements ActivityDataAccessObject, CategorizeActivityDataAccessInterface {
     private final Path filePath;
 
     // username -> (activity id -> activity), in insertion order.
@@ -56,7 +60,7 @@ public class FileActivityDataAccessObject implements ActivityDataAccessObject {
         }
     }
 
-    // ---------- ActivityDataAccessInterface ----------
+    // ---------- ActivityDataAccessObject ----------
 
     @Override
     public Optional<Activity> getActivity(String username, String activityId) {
@@ -137,6 +141,9 @@ public class FileActivityDataAccessObject implements ActivityDataAccessObject {
                 ? null : Duration.ofSeconds(obj.getLong("timeBudgetSeconds"));
         Activity activity = new Activity(obj.getString("id"), obj.getString("name"), budget);
 
+        String categoryLabel = obj.isNull("category") ? null : obj.optString("category", null);
+        activity.setCategory(ActivityCategory.fromLabel(categoryLabel));
+
         JSONArray entries = obj.getJSONArray("entries");
         for (int i = 0; i < entries.length(); i++) {
             JSONObject e = entries.getJSONObject(i);
@@ -176,6 +183,9 @@ public class FileActivityDataAccessObject implements ActivityDataAccessObject {
         JSONObject obj = new JSONObject();
         obj.put("id", activity.getId());
         obj.put("name", activity.getName());
+        obj.put("category", activity.getCategory() != null
+                ? activity.getCategory().getName()
+                : ActivityCategory.UNCATEGORIZED.getName());
         obj.put("timeBudgetSeconds", activity.getTimeBudget()
                 .<Object>map(Duration::getSeconds).orElse(JSONObject.NULL));
 
