@@ -2,6 +2,7 @@ package use_case.set_time_limit;
 
 import entity.Activity;
 import java.time.Duration;
+import java.util.Optional;
 
 /*
  * SetTimeLimitInteractor
@@ -24,6 +25,9 @@ import java.time.Duration;
  */
 public class SetTimeLimitInteractor implements SetTimeLimitInputBoundary {
 
+    private static final String INVALID_LIMIT_MESSAGE = "Time limit must be positive.";
+    private static final String ACTIVITY_NOT_FOUND_MESSAGE = "Activity not found.";
+
     private final SetTimeLimitDataAccessInterface dataAccessInterface;
     private final SetTimeLimitOutputBoundary outputBoundary;
 
@@ -44,18 +48,19 @@ public class SetTimeLimitInteractor implements SetTimeLimitInputBoundary {
     public void execute(SetTimeLimitRequestData request) {
         // Validate time limit.
         Duration timeLimit = request.getTimeLimit();
-        if (timeLimit != null && (timeLimit.isNegative() || timeLimit.isZero())) {
-            outputBoundary.failure("Time limit must be positive.");
+        if (!isValidLimit(timeLimit)) {
+            outputBoundary.failure(INVALID_LIMIT_MESSAGE);
             return;
         }
 
         // Load the activity.
-        Activity activity = dataAccessInterface.retrieve(request.getUsername(), request.getActivityId())
-                .orElse(null);
-        if (activity == null) {
-            outputBoundary.failure("Activity not found.");
+        Optional<Activity> found =
+                dataAccessInterface.retrieve(request.getUsername(), request.getActivityId());
+        if (found.isEmpty()) {
+            outputBoundary.failure(ACTIVITY_NOT_FOUND_MESSAGE);
             return;
         }
+        Activity activity = found.get();
 
         // Set the time budget.
         activity.setTimeBudget(timeLimit);
@@ -65,5 +70,10 @@ public class SetTimeLimitInteractor implements SetTimeLimitInputBoundary {
 
         // Success — notify presenter.
         outputBoundary.success(new SetTimeLimitUserData(activity.getName(), timeLimit));
+    }
+
+    /** A limit is valid if it is null (meaning "remove the limit") or strictly positive. */
+    private static boolean isValidLimit(Duration timeLimit) {
+        return timeLimit == null || !(timeLimit.isNegative() || timeLimit.isZero());
     }
 }

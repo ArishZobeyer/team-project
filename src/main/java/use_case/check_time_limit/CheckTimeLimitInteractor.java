@@ -2,6 +2,7 @@ package use_case.check_time_limit;
 
 import entity.Activity;
 import java.time.Duration;
+import java.util.Optional;
 
 /*
  * CheckTimeLimitInteractor
@@ -26,6 +27,8 @@ import java.time.Duration;
  */
 public class CheckTimeLimitInteractor implements CheckTimeLimitInputBoundary {
 
+    private static final String ACTIVITY_NOT_FOUND_MESSAGE = "Activity not found.";
+
     private final CheckTimeLimitDataAccessInterface dataAccessInterface;
     private final CheckTimeLimitOutputBoundary outputBoundary;
 
@@ -45,24 +48,24 @@ public class CheckTimeLimitInteractor implements CheckTimeLimitInputBoundary {
     @Override
     public void execute(CheckTimeLimitRequestData request) {
         // Load the activity.
-        Activity activity = dataAccessInterface.retrieve(request.getUsername(), request.getActivityId())
-                .orElse(null);
-        if (activity == null) {
-            outputBoundary.failure("Activity not found.");
+        Optional<Activity> found =
+                dataAccessInterface.retrieve(request.getUsername(), request.getActivityId());
+        if (found.isEmpty()) {
+            outputBoundary.failure(ACTIVITY_NOT_FOUND_MESSAGE);
             return;
         }
+        Activity activity = found.get();
 
         // Check if a budget is set.
-        Duration budget = activity.getTimeBudget().orElse(null);
-        if (budget == null) {
+        Optional<Duration> budget = activity.getTimeBudget();
+        if (budget.isEmpty()) {
             // No budget set — not over budget
             outputBoundary.success(new CheckTimeLimitUserData(activity.getName(), false, null));
             return;
         }
 
-        // Compute remaining time.
-        Duration totalTime = activity.getTotalTime();
-        Duration remaining = budget.minus(totalTime);
+        // Compute remaining time. Using up the whole budget counts as being over it.
+        Duration remaining = budget.get().minus(activity.getTotalTime());
         boolean isOver = remaining.isNegative() || remaining.isZero();
 
         // Success — notify presenter.

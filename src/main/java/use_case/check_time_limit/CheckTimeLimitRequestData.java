@@ -22,10 +22,12 @@ public class CheckTimeLimitRequestData {
         this.activityId = activityId;
     }
 
+    /** Returns the owner of the activity. */
     public String getUsername() {
         return username;
     }
 
+    /** Returns the id of the activity to check. */
     public String getActivityId() {
         return activityId;
     }
