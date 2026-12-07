@@ -1,5 +1,7 @@
 package app;
 
+import data_access.DotEnvLoader;
+
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -7,12 +9,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Prompts the user for their personal GEMINI_API_KEY on startup if none is configured
@@ -21,6 +17,7 @@ import java.util.List;
 public final class ApiKeyPrompt {
 
     private static final String ENV_KEY_NAME = "GEMINI_API_KEY";
+    private static final String PLACEHOLDER_KEY = "your_gemini_api_key_here";
 
     private ApiKeyPrompt() {
     }
@@ -30,8 +27,8 @@ public final class ApiKeyPrompt {
      * Returns an empty string if the user skips (activities will remain Uncategorized).
      */
     public static String resolveOrPrompt() {
-        String existing = readExistingKey();
-        if (!existing.isBlank() && !existing.equals("your_gemini_api_key_here")) {
+        String existing = DotEnvLoader.get(ENV_KEY_NAME);
+        if (!existing.isBlank() && !existing.equals(PLACEHOLDER_KEY)) {
             return existing;
         }
 
@@ -61,56 +58,8 @@ public final class ApiKeyPrompt {
 
         String enteredKey = new String(keyField.getPassword()).trim();
         if (!enteredKey.isBlank() && saveCheckbox.isSelected()) {
-            saveToDotEnv(enteredKey);
+            DotEnvLoader.save(ENV_KEY_NAME, enteredKey);
         }
         return enteredKey;
-    }
-
-    private static String readExistingKey() {
-        String envVal = System.getenv(ENV_KEY_NAME);
-        if (envVal != null && !envVal.isBlank()) {
-            return envVal.trim();
-        }
-        Path envPath = Paths.get(".env");
-        if (!Files.exists(envPath)) {
-            return "";
-        }
-        try {
-            for (String line : Files.readAllLines(envPath)) {
-                String trimmed = line.trim();
-                if (trimmed.startsWith(ENV_KEY_NAME + "=")) {
-                    return trimmed.substring((ENV_KEY_NAME + "=").length())
-                            .trim()
-                            .replaceAll("^[\"']|[\"']$", "");
-                }
-            }
-        } catch (IOException ignored) {
-        }
-        return "";
-    }
-
-    private static void saveToDotEnv(String apiKey) {
-        Path envPath = Paths.get(".env");
-        List<String> lines = new ArrayList<>();
-        boolean updated = false;
-
-        try {
-            if (Files.exists(envPath)) {
-                for (String line : Files.readAllLines(envPath)) {
-                    if (line.trim().startsWith(ENV_KEY_NAME + "=")) {
-                        lines.add(ENV_KEY_NAME + "=" + apiKey);
-                        updated = true;
-                    } else {
-                        lines.add(line);
-                    }
-                }
-            }
-            if (!updated) {
-                lines.add(ENV_KEY_NAME + "=" + apiKey);
-            }
-            Files.write(envPath, lines);
-        } catch (IOException e) {
-            System.err.println("Warning: Could not write .env file: " + e.getMessage());
-        }
     }
 }
