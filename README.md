@@ -62,12 +62,12 @@ The purpose of the app is to help people see accurately how they use their time.
   - No user is logged in → the system shows "No user is logged in."
 
 ### Use Case: Start / Stop Activity
-**Lead:** TBD
+**Lead:** Liam Evans
 - **Main flow:** The user enters or selects an activity and clicks "Punch In". The system records the start time. The user clicks "Punch Out", and the system saves a time entry and updates the dashboard.
 - **Alternative flows:** No activity is selected → error. An activity is already running → the user must stop it first.
 
 ### Use Case: Create / Delete Activity
-**Lead:** TBD
+**Lead:** Liam Evans
 - **Main flow:** The user creates an activity by name. The system categorizes it with the external API and saves it.
 - **Alternative flows:** The name is empty or a duplicate → error. The API is unavailable → keyword-based fallback categorization.
 
