@@ -8,6 +8,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -23,6 +24,15 @@ public class ChartPanel extends JPanel {
 
     private Map<String, Long> seconds = new LinkedHashMap<>();
     private boolean pie = true;
+
+    // Each activity/category keeps the colour it got the first time it was drawn.
+    // Colours used to be picked by rank, so when a running activity overtook another
+    // one, the two swapped colours mid-session.
+    private final Map<String, Color> colourOf = new HashMap<>();
+
+    private Color colourFor(String key) {
+        return colourOf.computeIfAbsent(key, k -> PALETTE[colourOf.size() % PALETTE.length]);
+    }
 
     public ChartPanel() {
         setPreferredSize(new Dimension(520, 300));
@@ -61,42 +71,37 @@ public class ChartPanel extends JPanel {
         int size = Math.min(getHeight() - 40, getWidth() / 2 - 20);
         int x = 20, y = (getHeight() - size) / 2;
         double angle = 90;
-        int i = 0;
         for (Map.Entry<String, Long> e : seconds.entrySet()) {
             double extent = -360.0 * e.getValue() / total;
-            g.setColor(PALETTE[i % PALETTE.length]);
+            g.setColor(colourFor(e.getKey()));
             g.fill(new Arc2D.Double(x, y, size, size, angle, extent, Arc2D.PIE));
             angle += extent;
-            i++;
         }
         // legend
         int lx = x + size + 30, ly = 40;
-        i = 0;
         for (Map.Entry<String, Long> e : seconds.entrySet()) {
-            g.setColor(PALETTE[i % PALETTE.length]);
+            g.setColor(colourFor(e.getKey()));
             g.fillRect(lx, ly - 11, 12, 12);
             g.setColor(Color.DARK_GRAY);
             g.drawString(e.getKey() + "  " + format(e.getValue())
                     + " (" + Math.round(100.0 * e.getValue() / total) + "%)", lx + 20, ly);
             ly += 22;
-            i++;
         }
     }
 
     private void drawBars(Graphics2D g, long total) {
         long max = seconds.values().stream().mapToLong(Long::longValue).max().orElse(1);
-        int labelW = 120, rowH = 32, y = 20, i = 0;
+        int labelW = 120, rowH = 32, y = 20;
         int barMax = getWidth() - labelW - 120;
         for (Map.Entry<String, Long> e : seconds.entrySet()) {
             g.setColor(Color.DARK_GRAY);
             g.drawString(e.getKey(), 10, y + 18);
-            g.setColor(PALETTE[i % PALETTE.length]);
+            g.setColor(colourFor(e.getKey()));
             int w = (int) (barMax * (double) e.getValue() / max);
             g.fillRect(labelW, y + 4, Math.max(w, 2), rowH - 12);
             g.setColor(Color.DARK_GRAY);
             g.drawString(format(e.getValue()), labelW + w + 8, y + 18);
             y += rowH;
-            i++;
         }
     }
 
