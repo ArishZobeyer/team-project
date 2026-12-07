@@ -150,7 +150,7 @@ The project follows Clean Architecture:
 - `entity/`: enterprise business rules (User, Activity, TimeEntry, …)
 - `use_case/`: one package per use case (Interactor, Input/Output Boundary, Input/Output Data, Data Access Interface)
 - `interface_adapter/`: controllers, presenters, view models
-- `data_access/`: storage implementations (in-memory for tests, JSON file) and API clients
+- `data_access/`: storage implementations (in-memory for tests, SQLite file) and API clients
 - `view/`: Java Swing screens, switched with a `CardLayout` through `ViewManager`
 - `app/`: `AppBuilder` (Builder pattern) and `Main`, which wire everything together
 
@@ -178,7 +178,7 @@ Each contributor uses their own free Google Gemini API key so requests are not s
 3. Run `app.Main`.
 4. Run tests with `mvn test`, or right-click `src/test/java` → Run All Tests.
 
-User accounts are saved to `users.json` in the project root (gitignored).
+User accounts are saved to `timetracker.db` in the project root (gitignored).
 
 ---
 
