@@ -412,7 +412,8 @@ public class DashboardView extends JPanel {
             rowEntry.add(en);
             rows.add(new String[]{act.getName(), en.getStart().format(FMT),
                     en.isRunning() ? "(running)" : en.getEnd().format(FMT),
-                    ChartPanel.format(en.getDuration().getSeconds())});
+                    en.isRunning() ? ChartPanel.formatWithSeconds(en.getDuration().getSeconds())
+                            : ChartPanel.format(en.getDuration().getSeconds())});
         }
 
         // most-used activities or categories first
@@ -433,7 +434,7 @@ public class DashboardView extends JPanel {
         if (running.isPresent()) {
             Activity act = running.get();
             runningText = "Running: " + act.getName() + "  "
-                    + ChartPanel.format(act.getRunningEntry().get().getDuration().getSeconds());
+                    + ChartPanel.formatWithSeconds(act.getRunningEntry().get().getDuration().getSeconds());
         }
 
         DashboardState state = new DashboardState();

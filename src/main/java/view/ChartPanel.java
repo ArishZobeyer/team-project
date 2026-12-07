@@ -103,4 +103,12 @@ public class ChartPanel extends JPanel {
     static String format(long secs) {
         return (secs / 3600) + "h " + ((secs % 3600) / 60) + "m";
     }
+
+    /**
+     * Like format, but with seconds, for an entry that's still running. With minutes only,
+     * a new session showed "0h 0m" for its whole first minute and looked frozen.
+     */
+    static String formatWithSeconds(long secs) {
+        return format(secs) + " " + (secs % 60) + "s";
+    }
 }
