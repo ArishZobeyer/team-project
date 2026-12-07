@@ -42,3 +42,4 @@ build/
 users.json
 activities.json
 activities.json.tmp
+timetracker.db

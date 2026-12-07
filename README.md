@@ -62,17 +62,22 @@ The purpose of the app is to help people see accurately how they use their time.
   - No user is logged in → the system shows "No user is logged in."
 
 ### Use Case: Start / Stop Activity
-**Lead:** TBD
+**Lead:** Liam Evans
 - **Main flow:** The user enters or selects an activity and clicks "Punch In". The system records the start time. The user clicks "Punch Out", and the system saves a time entry and updates the dashboard.
 - **Alternative flows:** No activity is selected → error. An activity is already running → the user must stop it first.
 
 ### Use Case: Create / Delete Activity
-**Lead:** TBD
+**Lead:** Liam Evans
 - **Main flow:** The user creates an activity by name. The system categorizes it with the external API and saves it.
 - **Alternative flows:** The name is empty or a duplicate → error. The API is unavailable → keyword-based fallback categorization.
 
+### Use Case: Categorize Activity
+**Lead:** Minsung Kim
+- **Main flow:** The user creates an activity by name. The system sends the name and the list of allowed categories (Studying, Entertainment, Eating, Work, Exercise, Sleep, Social, Chores, Travel, Personal care, Other) to the Gemini API, which returns the best-matching category.
+- **Alternative flows:** The API is unavailable, times out, the free-tier limit is reached, or no API key is set → the activity is saved as "Uncategorized" and is still tracked normally.
+
 ### Use Case: Edit / Delete Time Entry
-**Lead:** TBD
+**Lead:** Minsung Kim
 - **Main flow:** The user opens the list of past entries, selects one, and edits its times or deletes it. The system saves the change and updates the totals.
 - **Alternative flow:** The end time is before the start time → error.
 
@@ -97,7 +102,7 @@ The purpose of the app is to help people see accurately how they use their time.
 | Team Member | MVP Use Case(s) |
 |-------------|-----------------|
 | Arish Zobeyer | Sign Up, Log In, Log Out |
-| Minsung Kim | TBD |
+| Minsung Kim | Categorize Activity, Edit / Delete Time Entry |
 | Ethan Seet | TBD |
 | Liam Evans | TBD |
 
@@ -165,6 +170,9 @@ TBD
 ---
 
 ## How to Run
+Each contributor uses their own free Google Gemini API key so requests are not shared or rate-limited:
+1. Create a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. Either copy `.env.example` to `.env` and paste your key (`GEMINI_API_KEY=...`), **or** launch the app and enter your key in the startup prompt (it will save locally to `.env`, which is ignored by Git).
 1. Install JDK 17 or newer, and Maven (bundled with IntelliJ).
 2. Clone the repo and open it in IntelliJ as a Maven project.
 3. Run `app.Main`.
