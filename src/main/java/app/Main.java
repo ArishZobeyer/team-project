@@ -21,9 +21,11 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             UserDataAccessObject userDataAccess = new FileUserDataAccessObject("users.json", new UserFactory());
             ActivityDataAccessInterface activityDataAccess = new FileActivityDataAccessObject("activities.json");
+
+            String geminiApiKey = ApiKeyPrompt.resolveOrPrompt();
             ActivityCategorizer activityCategorizer = new FallbackActivityCategorizer(
-                    new GeminiActivityCategorizer(GeminiActivityCategorizer.DEFAULT_MODEL),
-                    new GeminiActivityCategorizer(GeminiActivityCategorizer.LITE_MODEL)
+                    new GeminiActivityCategorizer(geminiApiKey, GeminiActivityCategorizer.DEFAULT_MODEL),
+                    new GeminiActivityCategorizer(geminiApiKey, GeminiActivityCategorizer.LITE_MODEL)
             );
 
             JFrame application = new AppBuilder(userDataAccess, activityDataAccess, activityCategorizer)

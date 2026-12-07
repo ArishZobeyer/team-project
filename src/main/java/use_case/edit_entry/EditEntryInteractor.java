@@ -4,8 +4,6 @@ import entity.Activity;
 import entity.TimeEntry;
 
 /*
- * EditEntryInteractor
- * --------------------
  * Contains the business logic for the Edit Entry use case.
  * It loads the activity, finds the time entry, updates its start and end
  * times, and persists the activity.
