@@ -1,8 +1,6 @@
 package use_case.delete_entry;
 
 /*
- * DeleteEntryOutputBoundary
- * ---------------------------
  * The output boundary that the Delete Entry interactor calls to deliver results
  * to the presenter.  The presenter implements this interface and is
  * responsible for updating the view.

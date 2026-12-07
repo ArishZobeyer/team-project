@@ -26,9 +26,11 @@ public class Main {
             SqliteDatabase database = new SqliteDatabase("timetracker.db");
             UserDataAccessObject userDataAccess = new SqliteUserDataAccessObject(database, new UserFactory());
             ActivityDataAccessInterface activityDataAccess = new SqliteActivityDataAccessObject(database);
+
+            String geminiApiKey = ApiKeyPrompt.resolveOrPrompt();
             ActivityCategorizer activityCategorizer = new FallbackActivityCategorizer(
-                    new GeminiActivityCategorizer(GeminiActivityCategorizer.DEFAULT_MODEL),
-                    new GeminiActivityCategorizer(GeminiActivityCategorizer.LITE_MODEL)
+                    new GeminiActivityCategorizer(geminiApiKey, GeminiActivityCategorizer.DEFAULT_MODEL),
+                    new GeminiActivityCategorizer(geminiApiKey, GeminiActivityCategorizer.LITE_MODEL)
             );
 
             JFrame application = new AppBuilder(userDataAccess, activityDataAccess, activityCategorizer)
