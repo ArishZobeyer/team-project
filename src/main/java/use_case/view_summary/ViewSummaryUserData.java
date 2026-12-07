@@ -1,7 +1,8 @@
 package use_case.view_summary;
 
 import java.time.Duration;
-import java.util.List;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /*
@@ -31,17 +32,18 @@ public class ViewSummaryUserData {
     public ViewSummaryUserData(Map<String, Duration> timePerActivity,
                                Map<String, Duration> timePerCategory,
                                SummaryPeriod period) {
-        this.timePerActivity = timePerActivity;
-        this.timePerCategory = timePerCategory;
+        // Copy the maps (keeping their order) so the data really is immutable.
+        this.timePerActivity = Collections.unmodifiableMap(new LinkedHashMap<>(timePerActivity));
+        this.timePerCategory = Collections.unmodifiableMap(new LinkedHashMap<>(timePerCategory));
         this.period = period;
     }
 
-    /** Returns the time spent on each activity. */
+    /** Returns the time spent on each activity (read-only). */
     public Map<String, Duration> getTimePerActivity() {
         return timePerActivity;
     }
 
-    /** Returns the time spent in each category. */
+    /** Returns the time spent in each category (read-only). */
     public Map<String, Duration> getTimePerCategory() {
         return timePerCategory;
     }

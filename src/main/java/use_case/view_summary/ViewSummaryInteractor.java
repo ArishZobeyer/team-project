@@ -18,11 +18,14 @@ import java.util.Map;
  * On failure it returns a failure message so the presenter can display it.
  *
  * Main flow:
- *  1. Load all activities for the user.
- *  2. Aggregate time per activity and category for the period.
- *  3. Return the summary data.
+ *  1. Check the request has a username and a period.
+ *  2. Load all activities for the user.
+ *  3. Aggregate time per activity and per category (all entries for now;
+ *     period filtering is still a TODO).
+ *  4. Return the summary data.
  *
  * Alternative flows:
+ *  - Blank username or missing period → failure message
  *  - No entries in the period → empty summary (not an error)
  */
 public class ViewSummaryInteractor implements ViewSummaryInputBoundary {
@@ -45,28 +48,50 @@ public class ViewSummaryInteractor implements ViewSummaryInputBoundary {
 
     @Override
     public void execute(ViewSummaryRequestData request) {
+        // Reject requests we can't answer instead of failing deeper down.
+        if (request.getUsername() == null || request.getUsername().isBlank()) {
+            outputBoundary.failure("Username cannot be blank.");
+            return;
+        }
+        if (request.getPeriod() == null) {
+            outputBoundary.failure("Please choose a summary period.");
+            return;
+        }
+
         // Load all activities.
         List<Activity> activities = dataAccessInterface.retrieveAll(request.getUsername());
 
-        // Aggregate time per activity.
+        // Aggregate time per activity and per category (insertion order is kept).
         Map<String, Duration> timePerActivity = new LinkedHashMap<>();
         Map<String, Duration> timePerCategory = new LinkedHashMap<>();
 
         for (Activity activity : activities) {
-            Duration total = Duration.ZERO;
-            for (TimeEntry entry : activity.getTimeEntries()) {
-                // TODO: filter entries by the requested period (daily/weekly/monthly)
-                // For now, include all entries
-                total = total.plus(entry.getDuration());
+            Duration total = totalTime(activity);
+
+            // Activities with no tracked time are left out of the summary.
+            if (total.isZero()) {
+                continue;
             }
-            if (!total.isZero()) {
-                timePerActivity.put(activity.getName(), total);
-                // TODO: use activity category once ActivityCategory is implemented
-            }
+            timePerActivity.put(activity.getName(), total);
+            timePerCategory.merge(activity.getCategory().getName(), total, Duration::plus);
         }
 
         // Success — notify presenter.
         outputBoundary.success(new ViewSummaryUserData(
                 timePerActivity, timePerCategory, request.getPeriod()));
+    }
+
+    /**
+     * Adds up the duration of an activity's entries.
+     * (Running entries count their elapsed time.)
+     */
+    private Duration totalTime(Activity activity) {
+        Duration total = Duration.ZERO;
+        for (TimeEntry entry : activity.getTimeEntries()) {
+            // TODO: filter entries by the requested period (daily/weekly/monthly)
+            // For now, include all entries
+            total = total.plus(entry.getDuration());
+        }
+        return total;
     }
 }
