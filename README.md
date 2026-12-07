@@ -170,6 +170,9 @@ TBD
 ---
 
 ## How to Run
+Each contributor uses their own free Google Gemini API key so requests are not shared or rate-limited:
+1. Create a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. Either copy `.env.example` to `.env` and paste your key (`GEMINI_API_KEY=...`), **or** launch the app and enter your key in the startup prompt (it will save locally to `.env`, which is ignored by Git).
 1. Install JDK 17 or newer, and Maven (bundled with IntelliJ).
 2. Clone the repo and open it in IntelliJ as a Maven project.
 3. Run `app.Main`.
