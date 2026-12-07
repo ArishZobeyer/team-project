@@ -82,7 +82,7 @@ The purpose of the app is to help people see accurately how they use their time.
 - **Alternative flow:** The end time is before the start time → error.
 
 ### Use Case: View Summary (Daily / Weekly / Monthly)
-**Lead:** TBD
+**Lead:** Ethan Seet
 - **Main flow:** The user chooses a period. The system totals time per activity and category for that period and shows a chart, with the most-used activities first.
 - **Alternative flow:** There are no entries in the period → an empty-state message.
 
@@ -92,7 +92,7 @@ The purpose of the app is to help people see accurately how they use their time.
 - **Alternative flow:** The limit is ≤ 0 → error.
 
 ### Use Case: Delete Account
-**Lead:** TBD
+**Lead:** Ethan Seet
 - **Main flow:** The user clicks "Delete account" and confirms. The system deletes the user and all of their activities and time entries, then returns to the login screen.
 - **Alternative flow:** The user cancels → nothing is deleted.
 
