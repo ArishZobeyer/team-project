@@ -102,7 +102,7 @@ The purpose of the app is to help people see accurately how they use their time.
 | Team Member | MVP Use Case(s) |
 |-------------|-----------------|
 | Arish Zobeyer | Sign Up, Log In, Log Out |
-| Minsung Kim | TBD |
+| Minsung Kim | Categorize Activity, Edit / Delete Time Entry |
 | Ethan Seet | TBD |
 | Liam Evans | TBD |
 
