@@ -6,6 +6,8 @@ import interface_adapter.DashboardViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.categorize_activity.CategorizeActivityController;
 import interface_adapter.categorize_activity.CategorizeActivityPresenter;
+import interface_adapter.delete_activity.DeleteActivityController;
+import interface_adapter.delete_activity.DeleteActivityPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -18,6 +20,8 @@ import interface_adapter.signup.SignupViewModel;
 import use_case.categorize_activity.ActivityCategorizer;
 import use_case.categorize_activity.CategorizeActivityDataAccessInterface;
 import use_case.categorize_activity.CategorizeActivityInteractor;
+import use_case.delete_activity.DeleteActivityDataAccessInterface;
+import use_case.delete_activity.DeleteActivityInteractor;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
@@ -105,6 +109,14 @@ public class AppBuilder {
         LogoutPresenter presenter = new LogoutPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LogoutInteractor interactor = new LogoutInteractor(userDataAccessObject, presenter);
         loggedInView.setLogoutController(new LogoutController(interactor));
+        return this;
+    }
+
+    public AppBuilder addDeleteActivityUseCase() {
+        DeleteActivityPresenter presenter = new DeleteActivityPresenter(dashboardViewModel);
+        DeleteActivityInteractor interactor = new DeleteActivityInteractor(
+                (DeleteActivityDataAccessInterface) activityDataAccess, presenter);
+        loggedInView.setDeleteActivityController(new DeleteActivityController(interactor));
         return this;
     }
 
