@@ -1,5 +1,7 @@
 package use_case.delete_account;
 
+import java.util.Objects;
+
 /*
  * DeleteAccountUserData
  * ----------------------
@@ -14,10 +16,10 @@ public class DeleteAccountUserData {
     /**
      * Creates output data for a successful account deletion.
      *
-     * @param username the username that was deleted
+     * @param username the username that was deleted (cannot be null)
      */
     public DeleteAccountUserData(String username) {
-        this.username = username;
+        this.username = Objects.requireNonNull(username, "username cannot be null");
     }
 
     /** Returns the username that was deleted. */

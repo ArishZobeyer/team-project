@@ -1,7 +1,5 @@
 package use_case.delete_account;
 
-import entity.User;
-
 /*
  * DeleteAccountInteractor
  * ------------------------
@@ -24,6 +22,9 @@ import entity.User;
  */
 public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
+    private static final String BLANK_USERNAME_MESSAGE = "Username cannot be blank.";
+    private static final String UNKNOWN_ACCOUNT_MESSAGE = "Account does not exist.";
+
     private final DeleteAccountDataAccessInterface dataAccessInterface;
     private final DeleteAccountOutputBoundary outputBoundary;
 
@@ -45,15 +46,14 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
         String username = request.getUsername();
 
         // Validate username.
-        if (username == null || username.isBlank()) {
-            outputBoundary.failure("Username cannot be blank.");
+        if (isBlank(username)) {
+            outputBoundary.failure(BLANK_USERNAME_MESSAGE);
             return;
         }
 
         // Verify the account exists.
-        User user = dataAccessInterface.retrieve(username).orElse(null);
-        if (user == null) {
-            outputBoundary.failure("Account does not exist.");
+        if (dataAccessInterface.retrieve(username).isEmpty()) {
+            outputBoundary.failure(UNKNOWN_ACCOUNT_MESSAGE);
             return;
         }
 
@@ -62,5 +62,10 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
         // Success — notify presenter.
         outputBoundary.success(new DeleteAccountUserData(username));
+    }
+
+    /** Returns true if the text is null or only whitespace. */
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 }
