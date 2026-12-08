@@ -103,7 +103,7 @@ The purpose of the app is to help people see accurately how they use their time.
 |-------------|-----------------|
 | Arish Zobeyer | Sign Up, Log In, Log Out |
 | Minsung Kim | Categorize Activity, Edit / Delete Time Entry |
-| Ethan Seet | TBD |
+| Ethan Seet | View Summary, Set / Check Time Limit, Delete Account, GUI|
 | Liam Evans | Start / Stop Activity, Create / Delete Activity |
 
 ---
