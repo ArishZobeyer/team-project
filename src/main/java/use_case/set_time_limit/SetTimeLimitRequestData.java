@@ -27,14 +27,17 @@ public class SetTimeLimitRequestData {
         this.timeLimit = timeLimit;
     }
 
+    /** Returns the owner of the activity. */
     public String getUsername() {
         return username;
     }
 
+    /** Returns the id of the activity. */
     public String getActivityId() {
         return activityId;
     }
 
+    /** Returns the desired time budget (null means remove the limit). */
     public Duration getTimeLimit() {
         return timeLimit;
     }

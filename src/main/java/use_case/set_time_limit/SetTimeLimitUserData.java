@@ -1,6 +1,7 @@
 package use_case.set_time_limit;
 
 import java.time.Duration;
+import java.util.Objects;
 
 /*
  * SetTimeLimitUserData
@@ -21,14 +22,16 @@ public class SetTimeLimitUserData {
      * @param timeLimit    the new time budget (null if removed)
      */
     public SetTimeLimitUserData(String activityName, Duration timeLimit) {
-        this.activityName = activityName;
+        this.activityName = Objects.requireNonNull(activityName, "activityName cannot be null");
         this.timeLimit = timeLimit;
     }
 
+    /** Returns the name of the updated activity. */
     public String getActivityName() {
         return activityName;
     }
 
+    /** Returns the new time budget (null if it was removed). */
     public Duration getTimeLimit() {
         return timeLimit;
     }
