@@ -41,6 +41,7 @@ public class Main {
                     .addLoginUseCase()
                     .addLogoutUseCase()
                     .addCategorizeActivityUseCase()
+                    .addDeleteActivityUseCase()
                     .build();
 
             application.pack();

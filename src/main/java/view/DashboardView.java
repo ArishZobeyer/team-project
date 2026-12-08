@@ -6,6 +6,7 @@ import entity.TimeEntry;
 import interface_adapter.DashboardState;
 import interface_adapter.DashboardViewModel;
 import interface_adapter.categorize_activity.CategorizeActivityController;
+import interface_adapter.delete_activity.DeleteActivityController;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
 
 import javax.swing.BorderFactory;
@@ -58,6 +59,7 @@ public class DashboardView extends JPanel {
     private final Runnable onLogout;
     private final Runnable onDeleteAccount;
     private CategorizeActivityController categorizeController;
+    private DeleteActivityController deleteActivityController;
 
     private final ChartPanel chart = new ChartPanel();
     private final JComboBox<String> periodBox = new JComboBox<>(new String[]{"Daily", "Weekly", "Monthly"});
@@ -112,6 +114,10 @@ public class DashboardView extends JPanel {
         // Updates the running clock and checks the time limit once a second.
         timer.start();
         refresh();
+    }
+
+    public void setDeleteActivityController(DeleteActivityController controller) {
+        this.deleteActivityController = controller;
     }
 
     public void setCategorizeController(CategorizeActivityController controller) {
@@ -187,6 +193,8 @@ public class DashboardView extends JPanel {
         categoryHeader.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
 
         JTable sidebarCategories = new JTable(categoryTableModel);
+        JButton deleteActivityButton = new JButton("Delete selected activity");
+        deleteActivityButton.addActionListener(e -> deleteSelectedActivity(sidebarCategories));
         JScrollPane catScroll = new JScrollPane(sidebarCategories);
         catScroll.setPreferredSize(new Dimension(220, 120));
         catScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
@@ -212,6 +220,8 @@ public class DashboardView extends JPanel {
         menu.add(categoryHeader);
         menu.add(Box.createVerticalStrut(4));
         menu.add(catScroll);
+        menu.add(Box.createVerticalStrut(4));
+        menu.add(deleteActivityButton);
         menu.add(Box.createVerticalGlue());
         menu.add(logout);
         menu.add(Box.createVerticalStrut(5));
@@ -478,6 +488,35 @@ public class DashboardView extends JPanel {
     }
 
     // ---------- helpers ----------
+
+    /*
+     * Deletes the activity selected in the Categories table, with all of its time entries,
+     * through the Delete Activity use case (controller -> interactor -> presenter).
+     */
+    private void deleteSelectedActivity(JTable categoriesTable) {
+        int row = categoriesTable.getSelectedRow();
+        if (row < 0) {
+            error("Select an activity in the Categories table first.");
+            return;
+        }
+        String name = String.valueOf(categoryTableModel.getValueAt(row, 0));
+        Optional<Activity> activity = findByName(name);
+        if (activity.isEmpty() || deleteActivityController == null) {
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Delete \"" + name + "\" and all of its time entries?",
+                "Delete activity", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) {
+            return;
+        }
+        deleteActivityController.execute(username, activity.get().getId());
+        String failure = viewModel.getState().getErrorMessage();
+        if (failure != null) {
+            error(failure);
+        }
+        refresh();
+    }
 
     private Optional<Activity> findByName(String name) {
         return dao.getActivities(username).stream()

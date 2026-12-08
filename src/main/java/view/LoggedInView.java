@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.DashboardViewModel;
 import interface_adapter.categorize_activity.CategorizeActivityController;
+import interface_adapter.delete_activity.DeleteActivityController;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logout.LogoutController;
 import use_case.dao_interfaces.ActivityDataAccessInterface;
@@ -26,6 +27,7 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
     private final ActivityDataAccessInterface activityDataAccess;
     private LogoutController logoutController;
     private CategorizeActivityController categorizeController;
+    private DeleteActivityController deleteActivityController;
 
     // The current dashboard; null when nobody is logged in.
     private DashboardView dashboard;
@@ -49,6 +51,13 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
 
     public void setLogoutController(LogoutController logoutController) {
         this.logoutController = logoutController;
+    }
+
+    public void setDeleteActivityController(DeleteActivityController controller) {
+        this.deleteActivityController = controller;
+        if (dashboard != null) {
+            dashboard.setDeleteActivityController(controller);
+        }
     }
 
     public void setCategorizeController(CategorizeActivityController controller) {
@@ -89,6 +98,7 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
                 // For now this only logs out; the user's record is NOT deleted.
                 () -> logoutController.execute());
         dashboard.setCategorizeController(categorizeController);
+        dashboard.setDeleteActivityController(deleteActivityController);
         add(dashboard, BorderLayout.CENTER);
         revalidate();
         repaint();
