@@ -143,7 +143,7 @@ The purpose of the app is to help people see accurately how they use their time.
 - The API sits behind an `ActivityCategorizer` interface in the use case layer, with the HTTP implementation in the data access layer. A keyword-based fallback keeps the app working offline and lets tests run without the network.
 - The API key is read from an environment variable and never committed to the repo.
 
-**Status:** Not yet called successfully.
+**Status:** Successfully implemented.
 
 ---
 
@@ -164,12 +164,6 @@ The project follows Clean Architecture:
 - **I:** each use case declares its own small data access interface (e.g. `SignupUserDataAccessInterface`).
 - **D:** interactors depend only on interfaces; `Main` and `AppBuilder` choose the concrete classes.
 
-### UML Class Diagram
-TBD
-
-### Sequence Diagrams
-TBD
-
 ---
 
 ## How to Run
@@ -187,4 +181,3 @@ User accounts are saved to `timetracker.db` in the project root (gitignored).
 
 ## Notes
 - Passwords are currently stored in plain text. A planned improvement is to hash them (e.g. SHA-256 with a salt).
-- `LoggedInView` is a placeholder until the dashboard is implemented.
