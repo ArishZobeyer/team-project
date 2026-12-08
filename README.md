@@ -133,8 +133,11 @@ The purpose of the app is to help people see accurately how they use their time.
 ---
 
 ## API Usage
+
 **API name:** Google Gemini API
+
 **Documentation:** [Gemini API](https://ai.google.dev/gemini-api/docs)
+
 **How it is used in the program:**
 - When a user creates an activity, its name and the list of allowed categories are sent to the API, which returns the best-matching category (e.g. "note-taking" → Study).
 - The API sits behind an `ActivityCategorizer` interface in the use case layer, with the HTTP implementation in the data access layer. A keyword-based fallback keeps the app working offline and lets tests run without the network.
